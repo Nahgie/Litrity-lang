@@ -1,0 +1,17 @@
+#pragma once
+
+#include <stdint.h>
+
+typedef int32_t litrity_text_status;
+
+enum
+{
+    LITRITY_TEXT_OK = 0,
+    LITRITY_TEXT_INVALID_ARGUMENT = 1,
+    LITRITY_TEXT_INVALID_ENCODING = 2,
+    LITRITY_TEXT_BUFFER_TOO_SMALL = 3,
+    LITRITY_TEXT_RESOURCE_LIMIT = 4,
+    LITRITY_TEXT_UNREPRESENTABLE = 5,
+    LITRITY_TEXT_OUT_OF_MEMORY = 6,
+    LITRITY_TEXT_INTERNAL_ERROR = 7
+};

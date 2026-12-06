@@ -1,0 +1,22 @@
+IANA Time Zone Database 2026e
+https://www.iana.org/time-zones
+https://data.iana.org/time-zones/releases/tzdata2026e.tar.gz
+
+The checked-in offset tables in Runtime/StandardLibrary/TimeZoneData.cpp are
+generated from IANA tzdata 2026e with its matching zic 2026e development tool.
+
+tzdata2026e.tar.gz SHA-256:
+b26882805f26aac59d5b222978e6580484b834ccdc98be89df2f05a6dc53a652
+tzcode2026e.tar.gz SHA-256:
+cc3d27ca2a0d8399504551b920970d80af83bfb9c216e8082a15491921935d54
+
+Upstream LICENSE:
+
+Unless specified below, all files in the tz code and data (including
+this LICENSE file) are in the public domain.
+
+If the files date.c, newstrftime.3, and strftime.c are present, they
+contain material derived from BSD and use the BSD 3-clause license.
+
+Only derived timezone data are included in the product. No tzcode C source,
+host timezone service, automatic updater or zic executable is included.

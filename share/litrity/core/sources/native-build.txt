@@ -1,0 +1,5 @@
+Build/NativeBuildMain.cpp
+Build/NativeBuildPlan.cpp
+CLI/ArgumentFile.cpp
+CLI/DiagnosticOutput.cpp
+Interop/NativePreparation.cpp

@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.28)
+include("${LITRITY_NATIVE_PROFILE}")
+file(READ "${LITRITY_NATIVE_WORK}/output.json" output)
+string(JSON kind GET "${output}" outputKind)
+if(NOT kind STREQUAL "executable")
+    message(FATAL_ERROR "This Litrity project produces a library; it has no executable entry")
+endif()
+string(JSON application GET "${output}" file)
+execute_process(COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "${application}"
+    WORKING_DIRECTORY "${LITRITY_NATIVE_WORK}" RESULT_VARIABLE status)
+if(NOT status STREQUAL "0")
+    message(FATAL_ERROR "Litrity project returned ${status}")
+endif()

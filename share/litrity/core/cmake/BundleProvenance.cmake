@@ -1,0 +1,45 @@
+# Build facts for portable development inventory. No absolute machine paths or
+# inferred binary dependencies are exported, and no target-name allowlist applies.
+set(litrity_bundle_provenance "{}")
+function(litrity_bundle_fact key value)
+    if(value STREQUAL "" AND key MATCHES "^(compiler_id|compiler_version|target_system)$")
+        set(value "unknown")
+    endif()
+    string(REPLACE "\\" "\\\\" escaped "${value}")
+    string(REPLACE "\"" "\\\"" escaped "${escaped}")
+    string(REPLACE "\n" "\\n" escaped "${escaped}")
+    string(REPLACE "\r" "\\r" escaped "${escaped}")
+    string(REPLACE "\t" "\\t" escaped "${escaped}")
+    string(JSON updated SET "${litrity_bundle_provenance}" "${key}" "\"${escaped}\"")
+    set(litrity_bundle_provenance "${updated}" PARENT_SCOPE)
+endfunction()
+
+litrity_bundle_fact(format "litrity-build-provenance")
+litrity_bundle_fact(compiler_id "${CMAKE_CXX_COMPILER_ID}")
+litrity_bundle_fact(compiler_version "${CMAKE_CXX_COMPILER_VERSION}")
+litrity_bundle_fact(compiler_frontend "${CMAKE_CXX_COMPILER_FRONTEND_VARIANT}")
+litrity_bundle_fact(cxx_standard "${CMAKE_CXX_STANDARD}")
+litrity_bundle_fact(target_system "${CMAKE_SYSTEM_NAME}")
+litrity_bundle_fact(target_processor "${CMAKE_SYSTEM_PROCESSOR}")
+litrity_bundle_fact(pointer_bytes "${CMAKE_SIZEOF_VOID_P}")
+litrity_bundle_fact(configuration "$<CONFIG>")
+litrity_bundle_fact(msvc_runtime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
+foreach(flag asan tsan)
+    string(TOUPPER "${flag}" option)
+    if(LITRITY_ENABLE_${option})
+        litrity_bundle_fact("${flag}" "ON")
+    else()
+        litrity_bundle_fact("${flag}" "OFF")
+    endif()
+endforeach()
+string(JSON litrity_bundle_provenance SET "${litrity_bundle_provenance}" version 3)
+file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/generated/LitrityBundleProvenance-$<CONFIG>.json"
+    CONTENT "${litrity_bundle_provenance}\n")
+
+# Local paths support optional developer attestation. These locations are never
+# copied into the portable inventory; the receipt stores file content identities.
+set(litrity_bundle_provenance "{}")
+litrity_bundle_fact(compiler "${CMAKE_CXX_COMPILER}")
+litrity_bundle_fact(executable "$<TARGET_FILE:litrity>")
+file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/generated/LitrityBundleLocations-$<CONFIG>.json"
+    CONTENT "${litrity_bundle_provenance}\n")

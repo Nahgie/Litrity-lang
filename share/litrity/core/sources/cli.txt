@@ -1,0 +1,7 @@
+CLI/Main.cpp
+CLI/ArgumentFile.cpp
+CLI/AutomaticBuild.cpp
+CLI/BuildCache.cpp
+CLI/DiagnosticOutput.cpp
+CLI/EntryPoint.cpp
+CLI/NativeProviders.cpp

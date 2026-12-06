@@ -1,0 +1,90 @@
+include_guard(GLOBAL)
+
+# This is a developer capability check, never a product filesystem fallback.
+# Run again on every configure: the selected runtime can change independently
+# of the compiler path and must not inherit a cached successful result.
+function(litrity_configure_filesystem_allocation)
+    set(source "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/probes/FilesystemAllocationProbe.cpp")
+    set(aligned "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/probes/AlignedAllocation.h")
+    set(runner "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/probes/FilesystemAllocationProbe.cmake")
+    set(base_work "${CMAKE_BINARY_DIR}/CMakeFiles/filesystem-allocation")
+    file(MAKE_DIRECTORY "${base_work}")
+    string(RANDOM LENGTH 16 ALPHABET 0123456789abcdef configure_id)
+    set(work "${base_work}/configure-${configure_id}")
+    if(EXISTS "${work}")
+        message(FATAL_ERROR "Filesystem allocation configure evidence already exists")
+    endif()
+    file(MAKE_DIRECTORY "${work}")
+    file(WRITE "${base_work}/latest.txt" "${work}\n")
+    get_directory_property(definitions COMPILE_DEFINITIONS)
+    set(probe_definitions)
+    foreach(definition IN LISTS definitions)
+        if(NOT definition MATCHES "\\$<")
+            list(APPEND probe_definitions "-D${definition}")
+        endif()
+    endforeach()
+    # Directory compile definitions (including the selected STL ABI settings)
+    # are not implicitly inherited by a source-file try_compile project.
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+    if(NOT CMAKE_TRY_COMPILE_CONFIGURATION AND CMAKE_BUILD_TYPE)
+        set(CMAKE_TRY_COMPILE_CONFIGURATION "${CMAKE_BUILD_TYPE}")
+    endif()
+    try_compile(compiled SOURCES "${source}"
+        NO_CACHE
+        CXX_STANDARD "${CMAKE_CXX_STANDARD}" CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+        COMPILE_DEFINITIONS ${probe_definitions}
+        COPY_FILE "${work}/probe${CMAKE_EXECUTABLE_SUFFIX}"
+        OUTPUT_VARIABLE compile_output)
+    file(WRITE "${work}/compile.log" "${compile_output}")
+    file(WRITE "${work}/configuration.txt"
+        "compiler=${CMAKE_CXX_COMPILER}\ncompiler_id=${CMAKE_CXX_COMPILER_ID}\ncompiler_version=${CMAKE_CXX_COMPILER_VERSION}\nconfiguration=${CMAKE_BUILD_TYPE}\nstandard=${CMAKE_CXX_STANDARD}\nflags=${CMAKE_CXX_FLAGS}\nlink_flags=${CMAKE_EXE_LINKER_FLAGS}\ncompile_definitions=${probe_definitions}\ncross_compiling=${CMAKE_CROSSCOMPILING}\nemulator=${CMAKE_CROSSCOMPILING_EMULATOR}\ncompiled=${compiled}\n")
+    foreach(input IN ITEMS "${CMAKE_CXX_COMPILER}" "${source}" "${aligned}" "${runner}" "${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+        if(EXISTS "${input}" AND NOT IS_DIRECTORY "${input}")
+            file(SHA256 "${input}" digest)
+            file(APPEND "${work}/configuration.txt" "sha256=${digest} ${input}\n")
+        endif()
+    endforeach()
+    if(NOT compiled)
+        file(WRITE "${work}/status.txt" "FAILED\n")
+        file(WRITE "${base_work}/status.txt" "FAILED\n")
+        set(LITRITY_FILESYSTEM_ALLOCATION_STATUS FAILED PARENT_SCOPE)
+        message(WARNING "Filesystem allocation probe did not compile; qualification FAILED, see ${work}/compile.log")
+        return()
+    endif()
+    set(execution native)
+    set(launcher)
+    if(CMAKE_CROSSCOMPILING)
+        if(CMAKE_CROSSCOMPILING_EMULATOR)
+            set(execution emulated)
+            set(launcher "${CMAKE_CROSSCOMPILING_EMULATOR}")
+        else()
+            set(execution unverified)
+        endif()
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPROBE_EXECUTABLE=${work}/probe${CMAKE_EXECUTABLE_SUFFIX}"
+        "-DPROBE_WORK_DIRECTORY=${work}"
+        "-DPROBE_SOURCE=${source}" "-DPROBE_ALIGNED_SOURCE=${aligned}"
+        "-DPROBE_EXECUTION=${execution}" "-DPROBE_LAUNCHER=${launcher}"
+        -DPROBE_ALLOW_FAILURE=ON -P "${runner}"
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    file(WRITE "${work}/runner.log" "result=${result}\n${output}${errors}")
+    if(result STREQUAL "0" AND EXISTS "${work}/status.txt")
+        file(READ "${work}/status.txt" status)
+        string(STRIP "${status}" status)
+    else()
+        set(status FAILED)
+    endif()
+    if(NOT status MATCHES "^(PASSED|FAILED|UNVERIFIED)$")
+        set(status FAILED)
+    endif()
+    file(WRITE "${base_work}/status.txt" "${status}\n")
+    set(LITRITY_FILESYSTEM_ALLOCATION_STATUS "${status}" PARENT_SCOPE)
+    if(status STREQUAL "FAILED")
+        message(WARNING "Filesystem allocation containment FAILED; CTest keeps this failure; see ${work}")
+    elseif(status STREQUAL "UNVERIFIED")
+        message(STATUS "Filesystem allocation containment UNVERIFIED: cross target was compiled but not executed")
+    else()
+        message(STATUS "Filesystem allocation containment PASSED (${execution}); see ${work}")
+    endif()
+endfunction()

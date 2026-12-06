@@ -1,0 +1,4 @@
+/bin/** binary
+/lib/** binary
+/share/** -text
+/README*.md text eol=lf
